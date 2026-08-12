@@ -1,0 +1,15 @@
+# Chrome 扩展打包产物与签名私钥（私钥泄露会让他人冒名更新你的扩展）
+*.crx
+*.pem
+*.zip
+
+# 操作系统 / 编辑器
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# 图标生成脚本的临时产物
+icons/*_alt.png
+icons/cmp*.png

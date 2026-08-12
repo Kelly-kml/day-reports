@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>日报助手</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header>
+    <div class="brand-mark" aria-hidden="true">
+      <span></span>
+      <span></span>
+      <span></span>
+    </div>
+    <div>
+      <h1>日报助手</h1>
+      <p class="subtitle">从代码提交整理工作进展</p>
+    </div>
+    <button id="detach" class="detach-button" title="在新的浏览器页签中打开">
+      打开独立页签
+    </button>
+  </header>
+
+  <div class="layout">
+    <!-- 左侧：配置 + 操作按钮 -->
+    <div class="col-left">
+      <main>
+        <section class="panel" id="settings-panel">
+          <div class="section-heading">
+            <span>数据来源</span>
+            <span class="section-index">01</span>
+          </div>
+          <div class="field">
+            <label for="repos">仓库地址 <span class="hint">每行一个，自动识别平台</span></label>
+            <textarea id="repos" rows="3" placeholder="https://gitlab.example.com/group/project（自建 GitLab）&#10;https://github.com/owner/repo&#10;https://gitee.com/owner/repo"></textarea>
+          </div>
+
+          <div class="field field-collapsed">
+            <label>访问令牌 <span class="hint">选填，私有仓库或登录态失效时使用</span></label>
+            <input type="password" id="token-gitlab" placeholder="GitLab 私人令牌（留空则复用浏览器已登录的会话）" />
+            <input type="password" id="token-github" placeholder="GitHub Token（仅私有仓库需要）" />
+            <input type="password" id="token-gitee" placeholder="Gitee 私人令牌（仅私有仓库需要）" />
+          </div>
+
+          <div class="section-heading section-heading-spaced">
+            <span>筛选范围</span>
+            <span class="section-index">02</span>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="author">提交作者 <span class="hint">选填</span></label>
+              <input type="text" id="author" placeholder="用户名或邮箱" />
+            </div>
+            <div class="field">
+              <label for="branches">分支 <span class="hint">选填</span></label>
+              <input type="text" id="branches" placeholder="留空自动扫描，如 dev,master" />
+            </div>
+          </div>
+
+          <div class="section-heading section-heading-spaced">
+            <span>生成方式</span>
+            <span class="section-index">03</span>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="range">时间范围</label>
+              <select id="range">
+                <option value="today">今天</option>
+                <option value="yesterday">昨天</option>
+                <option value="3days">最近 3 天</option>
+                <option value="week">本周</option>
+                <option value="custom">自定义</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="mode">总结模式</label>
+              <select id="mode">
+                <option value="ai">AI 智能总结</option>
+                <option value="local">本地模板</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field-row hidden" id="custom-range">
+            <div class="field">
+              <label for="date-start">开始日期</label>
+              <input type="date" id="date-start" />
+            </div>
+            <div class="field">
+              <label for="date-end">结束日期</label>
+              <input type="date" id="date-end" />
+            </div>
+          </div>
+
+          <div class="field" id="claude-key-field">
+            <label for="claude-key">接口配置 <span class="hint">智能总结模式必填</span></label>
+            <input type="password" id="claude-key" placeholder="API Key：官方 sk-ant-... 或第三方网关的 Key" />
+            <input type="text" id="api-base" placeholder="API 地址：留空为官方，自定义网关填如 https://gateway.example.com" />
+            <input type="text" id="api-model" placeholder="模型名：留空为 claude-opus-4-8，网关填其模型列表中的名字" />
+          </div>
+        </section>
+      </main>
+
+      <footer class="actions">
+        <button id="generate">生成日报</button>
+        <button id="diagnose" class="secondary">检查 GitLab 连接</button>
+      </footer>
+    </div>
+
+    <!-- 右侧：状态 + 生成结果 -->
+    <div class="col-right">
+      <section id="status" class="status hidden"></section>
+
+      <div id="result-empty" class="result-empty">
+        <div class="result-empty-icon" aria-hidden="true">
+          <span></span>
+          <span></span>
+          <span></span>
+        </div>
+        <strong>日报预览</strong>
+        <p>填写配置并生成后，内容将在这里展示</p>
+      </div>
+
+      <section id="result-panel" class="panel hidden">
+        <div class="result-header">
+          <span>生成结果</span>
+          <button id="copy" class="ghost">复制</button>
+        </div>
+        <pre id="result"></pre>
+      </section>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,485 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  /* 左右两栏布局，需要较宽的弹窗（Chrome 弹窗上限 800px） */
+  width: 780px;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: 13px;
+  color: #202124;
+  background: #f5f6f7;
+}
+
+header {
+  height: 58px;
+  padding: 0 18px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  background: #fff;
+  color: #202124;
+  border-bottom: 1px solid #e4e7eb;
+}
+
+.brand-mark {
+  width: 28px;
+  height: 28px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  border-radius: 7px;
+  background: #1769e0;
+}
+
+.brand-mark span {
+  display: block;
+  height: 2px;
+  border-radius: 2px;
+  background: #fff;
+}
+
+.brand-mark span:nth-child(2) {
+  width: 72%;
+}
+
+h1 {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0.01em;
+}
+
+.subtitle {
+  margin-top: 1px;
+  font-size: 11px;
+  color: #7a818a;
+}
+
+.detach-button {
+  margin-left: auto;
+  padding: 5px 10px;
+  border: 1px solid #d8dce1;
+  border-radius: 5px;
+  color: #555b63;
+  background: #fff;
+  font-family: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.detach-button:hover {
+  border-color: #bfc5cc;
+  background: #f5f6f7;
+}
+
+/* 独立窗口使用完整视口，不沿用工具栏弹窗的固定宽高。 */
+body.standalone {
+  width: 100vw;
+  min-width: 780px;
+  height: 100vh;
+  overflow: hidden;
+  background: #f5f6f7;
+}
+
+.standalone .layout {
+  height: calc(100vh - 58px);
+}
+
+.standalone .col-left {
+  width: 390px;
+  max-height: none;
+  height: 100%;
+}
+
+.standalone .col-left main {
+  flex: 1 1 auto;
+}
+
+.standalone .col-right {
+  max-height: none;
+  height: 100%;
+  padding: 4px 20px 20px;
+}
+
+.standalone .col-right > #status,
+.standalone .col-right > #result-empty,
+.standalone .col-right > #result-panel {
+  width: 100%;
+  max-width: 760px;
+  margin-right: auto;
+  margin-left: auto;
+}
+
+.standalone #result-panel {
+  min-height: calc(100vh - 106px);
+}
+
+/* 注入网页的悬浮面板由外层提供标题栏，这里只展示工作区。 */
+body.embedded {
+  width: 100%;
+  min-width: 720px;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.embedded > header {
+  display: none;
+}
+
+.embedded .layout {
+  height: 100vh;
+}
+
+.embedded .col-left,
+.embedded .col-right {
+  max-height: none;
+  height: 100%;
+}
+
+.embedded .col-left {
+  width: 360px;
+}
+
+.embedded .col-left main {
+  flex: 1 1 auto;
+}
+
+/* ---- 左右两栏：左=配置+按钮，右=结果 ----
+   Chrome 弹窗没有确定的视口高度，不能用 height:100%；
+   给两栏各自设固定的 max-height 并内部滚动即可（头部约 56px，留给两栏约 500px）。 */
+
+.layout {
+  display: flex;
+  align-items: stretch;
+}
+
+.col-left {
+  flex: none;
+  width: 360px;
+  display: flex;
+  flex-direction: column;
+  max-height: 500px;
+  border-right: 1px solid #e1e4e8;
+  background: #fff;
+}
+
+.col-left main {
+  flex: 0 1 auto;
+  overflow-y: auto;
+  padding: 16px;
+}
+
+.col-right {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-height: 500px;
+  overflow-y: auto;
+  /* 顶部不留内边距：否则 sticky 标题栏会贴在内边距下沿，内容滚动时从其上方缝隙露出。
+     顶部留白改由子元素的 margin-top 承担。 */
+  padding: 0 16px 16px;
+  display: flex;
+  flex-direction: column;
+  background: #f5f6f7;
+}
+
+.col-right > #status,
+.col-right > #result-empty,
+.col-right > #result-panel {
+  margin-top: 12px;
+}
+
+footer.actions {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 16px 14px;
+  background: #fff;
+  border-top: 1px solid #eceef0;
+}
+
+.panel {
+  background: #fff;
+  border: 1px solid #e1e4e8;
+  border-radius: 10px;
+  padding: 14px;
+  box-shadow: 0 1px 2px rgba(20, 28, 38, 0.03);
+}
+
+#settings-panel {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  color: #353a40;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.section-heading-spaced {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid #eceef0;
+}
+
+.section-index {
+  color: #a1a7af;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+}
+
+.field {
+  margin-bottom: 10px;
+}
+
+.field:last-child {
+  margin-bottom: 0;
+}
+
+.field-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.field-row .field {
+  flex: 1 1 130px;
+}
+
+label {
+  display: block;
+  font-weight: 500;
+  margin-bottom: 6px;
+  color: #3d4248;
+}
+
+.hint {
+  font-weight: 400;
+  color: #9298a1;
+  font-size: 11px;
+}
+
+input,
+select,
+textarea {
+  width: 100%;
+  min-height: 34px;
+  padding: 7px 9px;
+  border: 1px solid #d8dce1;
+  border-radius: 6px;
+  font-size: 13px;
+  font-family: inherit;
+  color: #24282d;
+  background: #fff;
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #a6abb2;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: #1769e0;
+  box-shadow: 0 0 0 3px rgba(23, 105, 224, 0.1);
+}
+
+textarea {
+  resize: vertical;
+}
+
+.field input + input {
+  margin-top: 6px;
+}
+
+#generate {
+  width: 100%;
+  padding: 9px;
+  border: none;
+  border-radius: 6px;
+  background: #1769e0;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 550;
+  cursor: pointer;
+}
+
+#generate:hover {
+  background: #125abf;
+}
+
+#generate:disabled {
+  background: #a9c4e9;
+  cursor: not-allowed;
+}
+
+.secondary {
+  width: 100%;
+  padding: 7px;
+  border: 1px solid #d8dce1;
+  border-radius: 6px;
+  background: #fff;
+  color: #565c64;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.secondary:hover {
+  background: #f5f6f7;
+  border-color: #c7ccd2;
+}
+
+.status {
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  margin-bottom: 12px;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.status.info {
+  background: #eef5fd;
+  border-color: #d6e5f8;
+  color: #245a9a;
+}
+
+.status.error {
+  background: #fff3f1;
+  border-color: #f4d7d2;
+  color: #a53a2c;
+}
+
+.status-action {
+  display: block;
+  margin-top: 8px;
+  padding: 5px 12px;
+  border: none;
+  border-radius: 5px;
+  background: #a53a2c;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.status-action:hover {
+  background: #873025;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* ---- 右侧空状态占位 ---- */
+
+.result-empty {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 240px;
+  color: #858b93;
+  text-align: center;
+  line-height: 1.7;
+}
+
+.result-empty-icon {
+  width: 42px;
+  height: 52px;
+  padding: 15px 10px 10px;
+  margin-bottom: 14px;
+  border: 1px solid #cdd2d8;
+  border-radius: 7px;
+  background: #fff;
+  box-shadow: 0 3px 10px rgba(30, 37, 46, 0.05);
+}
+
+.result-empty-icon span {
+  display: block;
+  height: 2px;
+  margin-bottom: 6px;
+  border-radius: 2px;
+  background: #d8dce1;
+}
+
+.result-empty-icon span:nth-child(2) {
+  width: 70%;
+}
+
+.result-empty strong {
+  margin-bottom: 5px;
+  color: #555b63;
+  font-size: 13px;
+  font-weight: 550;
+}
+
+.result-empty p {
+  font-size: 12px;
+}
+
+/* ---- 生成结果：填满右栏，标题栏滚动时固定在顶部 ---- */
+
+#result-panel {
+  flex: 1 1 auto;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.result-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 11px 12px;
+  background: #fff;
+  border-bottom: 1px solid #eceef0;
+  border-radius: 10px 10px 0 0;
+}
+
+.ghost {
+  padding: 4px 10px;
+  border: 1px solid #d8dce1;
+  border-radius: 5px;
+  color: #555b63;
+  background: #fff;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.ghost:hover {
+  background: #f5f6f7;
+}
+
+#result {
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: inherit;
+  color: #30353a;
+  font-size: 12.5px;
+  line-height: 1.75;
+  padding: 12px 14px 16px;
+}
