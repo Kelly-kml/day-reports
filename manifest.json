@@ -3,6 +3,8 @@
   "name": "日报助手 - Git 提交 STAR 总结",
   "version": "1.1.0",
   "description": "根据 GitLab / GitHub / Gitee 仓库的提交记录，按 STAR 法则（情境-任务-行动-结果）自动生成日报",
+  "author": "Kelly-kml",
+  "homepage_url": "https://github.com/Kelly-kml/day-reports",
   "permissions": ["storage", "activeTab", "scripting"],
   "host_permissions": [
     "https://api.github.com/*",

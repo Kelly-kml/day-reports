@@ -1,3 +1,10 @@
+/*!
+ * 日报助手 (Day Report Assistant)
+ * https://github.com/Kelly-kml/day-reports
+ *
+ * Copyright (c) 2026 Kelly-kml
+ * Released under the MIT License.
+ */
 const $ = (id) => document.getElementById(id);
 
 const SETTING_KEYS = [

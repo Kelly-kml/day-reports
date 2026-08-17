@@ -22,7 +22,7 @@
 
 1. 克隆或下载本仓库
    ```bash
-   git clone https://github.com/<your-name>/day-reports-public.git
+   git clone https://github.com/Kelly-kml/day-reports.git
    ```
 2. 打开 Chrome，访问 `chrome://extensions/`
 3. 打开右上角「开发者模式」
@@ -90,7 +90,7 @@
 ## 文件结构
 
 ```
-day-reports-public/
+day-reports/
 ├── manifest.json    # 扩展配置（Manifest V3）
 ├── background.js    # Service Worker：点击图标注入悬浮面板
 ├── content.js       # 内容脚本：Shadow DOM 悬浮面板（可拖拽、记忆位置）
@@ -113,4 +113,4 @@ day-reports-public/
 
 ## License
 
-MIT
+MIT © 2026 [Kelly-kml](https://github.com/Kelly-kml)
