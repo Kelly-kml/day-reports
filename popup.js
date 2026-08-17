@@ -45,7 +45,7 @@ function getUserBranches() {
     .filter(Boolean);
 }
 
-// manifest 中已固定授权的平台域名；其余域名（自建 GitLab 等）需运行时动态申请
+// manifest 中已固定授权的平台域名；其余域名（自托管 GitLab 等）需运行时动态申请
 const BUILTIN_HOSTS = new Set(["github.com", "gitee.com"]);
 
 document.addEventListener("DOMContentLoaded", async () => {
@@ -185,7 +185,7 @@ function getDateRange(range) {
 function detectPlatform(host) {
   if (host === "github.com") return "github";
   if (host === "gitee.com") return "gitee";
-  return "gitlab"; // 自建 GitLab 及其他 GitLab 风格平台
+  return "gitlab"; // 自托管 GitLab 及其他 GitLab 风格平台
 }
 
 function makeRepo(host, path) {
@@ -229,7 +229,7 @@ async function probeWebLoggedIn(host) {
   }
 }
 
-// 自定义域名（自建 GitLab、自建 AI 网关等）不在 manifest 固定授权中，首次使用时动态申请访问权限
+// 自定义域名（自托管 GitLab、自选 AI 网关等）不在 manifest 固定授权中，首次使用时动态申请访问权限
 async function ensureHostPermissions(repos, extraOrigins = []) {
   const origins = [
     ...new Set([
@@ -286,7 +286,7 @@ async function fetchCommitsGitHub(repo, token, author, since, until, branches) {
     });
     if (res.status === 403 && res.headers.get("x-ratelimit-remaining") === "0") {
       throw new Error(
-        "GitHub 匿名调用频率已用尽（公司网络共用出口 IP 时很常见），请填写 GitHub Token 后重试"
+        "GitHub 匿名调用频率已用尽（多人共用同一出口 IP 的网络下很常见），请填写 GitHub Token 后重试"
       );
     }
     if (res.status === 404 && branch) {
@@ -343,58 +343,24 @@ async function fetchCommitsGitee(repo, token, author, since, until, branches) {
   return all;
 }
 
-// ---- 自建 GitLab 及 GitLab 风格平台 ----
-// API 版本：现代 GitLab 只有 /api/v4，老部署可能只有 /api/v3，因此优先 v4 并在
-//           「该版本不存在」时回退，两种部署都能用（探测结果按域名缓存，避免每次多发一次请求）。
+// ---- 自托管 GitLab 及 GitLab 风格平台 ----
+// API 版本：优先 /api/v3，回退标准 GitLab 的 /api/v4（天然兼容自建 GitLab）。
 // 认证：填了私人令牌走 PRIVATE-TOKEN；没填则尝试复用浏览器登录态 Cookie。
 // 分支：日报需要统计所有分支（开发提交常在 dev/feature 分支、未合入主干），
 //       因此先拉分支列表，逐分支取提交后按 sha 去重。
 
-// 「该 API 版本在此部署上不存在」的信号：
-// 404 = 路径不存在（老部署没有 v4）；410 = GitLab 官方对已下线的 v3 的响应
-const API_VERSION_ABSENT = new Set([404, 410]);
-
-// host -> 可用的 API 版本，避免对同一站点重复探测
-const apiVersionCache = new Map();
-
 async function gitlabApi(repo, resource, fetchOpts) {
   const encoded = encodeURIComponent(repo.path);
-  const call = (ver) =>
-    fetch(`https://${repo.host}/api/${ver}/projects/${encoded}/${resource}`, fetchOpts);
-
-  const cached = apiVersionCache.get(repo.host);
-  if (cached) return call(cached);
-
   let res;
-  for (const ver of ["v4", "v3"]) {
-    res = await call(ver);
-    if (!API_VERSION_ABSENT.has(res.status)) {
-      apiVersionCache.set(repo.host, ver);
-      break;
-    }
+  for (const ver of ["v3", "v4"]) {
+    res = await fetch(`https://${repo.host}/api/${ver}/projects/${encoded}/${resource}`, fetchOpts);
+    if (res.status !== 404) break;
   }
   return res;
 }
 
 function gitlabCommitsRequest(repo, query, fetchOpts) {
   return gitlabApi(repo, `repository/commits?${query}`, fetchOpts);
-}
-
-// GET /api/<ver>/user：用于诊断认证是否可用。不在 /projects 下，因此单独按同样规则探测版本
-async function gitlabUserApi(host, fetchOpts) {
-  const cached = apiVersionCache.get(host);
-  const versions = cached ? [cached] : ["v4", "v3"];
-  let res;
-  let version = versions[0];
-  for (const ver of versions) {
-    version = ver;
-    res = await fetch(`https://${host}/api/${ver}/user`, fetchOpts);
-    if (!API_VERSION_ABSENT.has(res.status)) {
-      apiVersionCache.set(host, ver);
-      break;
-    }
-  }
-  return { res, version };
 }
 
 // 未填令牌且认证失败时，区分「未登录」和「登录了但 API 不认 Cookie」两种情况
@@ -625,10 +591,7 @@ async function diagnose() {
       const web = await probeWebLoggedIn(host);
       lines.push(`2) 网页登录态（Cookie 是否随扩展请求发送）：${web ? "已登录 ✓" : "未登录 / Cookie 未携带 ✗"}`);
 
-      // /user 不在 /projects 下，不能走 gitlabApi，这里按同样的规则自行探测版本
-      const userApi = (fetchOpts) => gitlabUserApi(host, fetchOpts);
-
-      const { res: cookieRes, version: apiVer } = await userApi({ credentials: "include" });
+      const cookieRes = await fetch(`https://${host}/api/v3/user`, { credentials: "include" });
       let who = "";
       if (cookieRes.ok) {
         try {
@@ -637,12 +600,14 @@ async function diagnose() {
         } catch (_) {}
       }
       lines.push(
-        `3) API 会话认证（GET /api/${apiVer}/user）：HTTP ${cookieRes.status}${cookieRes.ok ? " 可用 ✓" + who : " 不可用 ✗"}`
+        `3) API 会话认证（GET /api/v3/user）：HTTP ${cookieRes.status}${cookieRes.ok ? " 可用 ✓" + who : " 不可用 ✗"}`
       );
 
       let tokenOk = false;
       if (token) {
-        const { res: tokenRes } = await userApi({ headers: { "PRIVATE-TOKEN": token } });
+        const tokenRes = await fetch(`https://${host}/api/v3/user`, {
+          headers: { "PRIVATE-TOKEN": token },
+        });
         tokenOk = tokenRes.ok;
         lines.push(`4) API 私人令牌认证：HTTP ${tokenRes.status}${tokenRes.ok ? " 可用 ✓" : " 不可用 ✗（令牌无效或缺少 api 权限）"}`);
       }
